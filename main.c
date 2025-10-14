@@ -17,10 +17,10 @@ typedef enum
 uint32_t primes[MAX_PRIME] = {0};
 uint16_t primes_count = 0;
 
-static uint64_t is_cyclic(uint64_t n, uint64_t max_steps, num_type_t *return_type);
+static uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type);
 static uint16_t generate_primes(void);
 static uint64_t arithmetic_derivative(uint64_t n);
-static uint64_t is_cyclic(uint64_t n, uint64_t max_steps, num_type_t *return_type);
+static uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type);
 
 // Sieve of Eratosthenes to precompute primes up to MAX_PRIME
 static uint16_t generate_primes(void)
@@ -102,7 +102,7 @@ static uint64_t arithmetic_derivative(uint64_t n)
 }
 
 // Floyd’s algorithm - assumes that if it's cyclic a fast propigating runner will catch a slow runner
-static uint64_t is_cyclic(uint64_t n, uint64_t max_steps, num_type_t *return_type)
+static uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type)
 {
 	uint64_t order = 1; // Cyclic step count
 
@@ -167,7 +167,7 @@ int main()
 {
 	primes_count = generate_primes();
 
-#if 0
+#if 0 /* Single diff */
 	while (1)
 	{
 		uint64_t n;
@@ -181,15 +181,16 @@ int main()
 		uint64_t deriv = arithmetic_derivative(n);
 		printf("D(%llu) = %llu\n", n, deriv);
 	}
-#elif 0
-	static const uint64_t up_to = 4000;
+
+#elif 0 /* Loop behavior detection*/
+	static const uint64_t up_to = 1000;
 
 	clock_t begin = clock();
 
 	for (uint64_t i = 0; i < up_to; i++)
 	{
 		num_type_t type = undefined;
-		uint64_t cycles = is_cyclic(i, 100, &type);
+		uint64_t cycles = diff_behavior(i, 100, &type);
 
 		switch (type)
 		{
@@ -219,11 +220,12 @@ int main()
 	clock_t end = clock();
 	double time_spent = (double)(end - begin) / CLOCKS_PER_SEC;
 	printf("Done ( %f )\r\n", time_spent);
-#else
+
+#else /* Single behavior detection */
 	uint64_t number = 7 * 7 * 7 * 7 * 7 * 7 * 7;
 
 	num_type_t type = undefined;
-	uint64_t cycles = is_cyclic(number, 100, &type);
+	uint64_t cycles = diff_behavior(number, 100, &type);
 
 	switch (type)
 	{
