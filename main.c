@@ -6,12 +6,27 @@
 
 #define MAX_PRIME 1000000 // Sieve primes up to 10^6 (enough for factoring up to 10^12)
 
+typedef enum
+{
+	undefined = 0,
+	mortal,
+	immortal,
+	zombie,
+} num_type_t;
+
 uint32_t primes[MAX_PRIME] = {0};
-int primes_count = 0;
+uint16_t primes_count = 0;
+
+static uint64_t is_cyclic(uint64_t n, uint64_t max_steps, num_type_t *return_type);
+static uint16_t generate_primes(void);
+static uint64_t arithmetic_derivative(uint64_t n);
+static uint64_t is_cyclic(uint64_t n, uint64_t max_steps, num_type_t *return_type);
 
 // Sieve of Eratosthenes to precompute primes up to MAX_PRIME
-void generate_primes()
+static uint16_t generate_primes(void)
 {
+	uint16_t p_count = 0;
+
 	uint8_t is_prime[MAX_PRIME + 1] = {0};
 	for (int i = 2; i <= MAX_PRIME; i++)
 	{
@@ -34,7 +49,7 @@ void generate_primes()
 	{
 		if (is_prime[i])
 		{
-			primes_count++;
+			p_count++;
 		}
 	}
 
@@ -46,10 +61,12 @@ void generate_primes()
 			primes[idx++] = i;
 		}
 	}
+
+	return p_count;
 }
 
 // Efficient arithmetic derivative using prime factorization
-uint64_t arithmetic_derivative(uint64_t n)
+static uint64_t arithmetic_derivative(uint64_t n)
 {
 	uint64_t original_n = n;
 	uint64_t result = 0;
@@ -84,9 +101,71 @@ uint64_t arithmetic_derivative(uint64_t n)
 	return result;
 }
 
+// Floyd’s algorithm - assumes that if it's cyclic a fast propigating runner will catch a slow runner
+static uint64_t is_cyclic(uint64_t n, uint64_t max_steps, num_type_t *return_type)
+{
+	uint64_t order = 1; // Cyclic step count
+
+	/* Floyd's variables */
+	uint64_t tortoise = n;
+	uint64_t hare = arithmetic_derivative(n);
+
+	/* Behaviour detection */
+	uint64_t steps = 0;
+	uint64_t prev = n;
+
+	while (hare != 0 && arithmetic_derivative(hare) != 0 && steps < max_steps)
+	{
+		// Cycle detected
+		if (tortoise == hare)
+		{
+			break;
+		}
+
+		tortoise = arithmetic_derivative(tortoise);
+		hare = arithmetic_derivative(arithmetic_derivative(hare));
+
+		steps++;
+
+		// Divergence check: strictly increasing and large
+		if (hare > prev && hare > (1ULL << 40)) // e.g. > ~1 trillion
+		{
+			*return_type = immortal;
+			return 0;
+		}
+
+		prev = hare;
+	}
+
+	// Exceeded iteration limit, unknown outcome
+	if (steps >= max_steps)
+	{
+		*return_type = undefined;
+		return 0;
+	}
+
+	// No cycle
+	if (hare == 0 || arithmetic_derivative(hare) == 0)
+	{
+		*return_type = mortal;
+		return 0;
+	}
+
+	// Get cycle length
+	hare = arithmetic_derivative(tortoise);
+	while (hare != tortoise)
+	{
+		hare = arithmetic_derivative(hare);
+		order++;
+	}
+
+	*return_type = zombie;
+	return order;
+}
+
 int main()
 {
-	generate_primes();
+	primes_count = generate_primes();
 
 #if 0
 	while (1)
@@ -102,15 +181,36 @@ int main()
 		uint64_t deriv = arithmetic_derivative(n);
 		printf("D(%llu) = %llu\n", n, deriv);
 	}
-#else
-	static const uint64_t up_to = 1000000;
+#elif 1
+	static const uint64_t up_to = 4000;
 
-	printf("Start...");
 	clock_t begin = clock();
 
 	for (uint64_t i = 0; i < up_to; i++)
 	{
-		uint64_t deriv = arithmetic_derivative(i);
+		num_type_t type = undefined;
+		uint64_t cycles = is_cyclic(i, 100, &type);
+
+		switch (type)
+		{
+		case undefined:
+			printf("n %llu\tis undefined\r\n", i);
+			break;
+		case mortal:
+			printf("n %llu\tis mortal\r\n", i);
+			break;
+		case immortal:
+			printf("n %llu\tis immortal\r\n", i);
+			break;
+		case zombie:
+			printf("n %llu\tis a zombie (%llu cycles)\r\n", i, cycles);
+			break;
+		default:
+			break;
+		}
+
+		// uint64_t deriv = arithmetic_derivative(i);
+		// printf("%llu -> %llu\r\n", i, deriv);
 
 		// if (i % (up_to / 100) == 0)
 		// 	printf("%d%%\r\n", (i * 100) / up_to);
@@ -119,6 +219,8 @@ int main()
 	clock_t end = clock();
 	double time_spent = (double)(end - begin) / CLOCKS_PER_SEC;
 	printf("Done ( %f )\r\n", time_spent);
+#else
+	uint64_t cycles = is_cyclic(60);
 
 #endif
 
