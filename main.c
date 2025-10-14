@@ -181,7 +181,7 @@ int main()
 		uint64_t deriv = arithmetic_derivative(n);
 		printf("D(%llu) = %llu\n", n, deriv);
 	}
-#elif 1
+#elif 0
 	static const uint64_t up_to = 4000;
 
 	clock_t begin = clock();
@@ -220,8 +220,28 @@ int main()
 	double time_spent = (double)(end - begin) / CLOCKS_PER_SEC;
 	printf("Done ( %f )\r\n", time_spent);
 #else
-	uint64_t cycles = is_cyclic(60);
+	uint64_t number = 7 * 7 * 7 * 7 * 7 * 7 * 7;
 
+	num_type_t type = undefined;
+	uint64_t cycles = is_cyclic(number, 100, &type);
+
+	switch (type)
+	{
+	case undefined:
+		printf("n %llu\tis undefined\r\n", number);
+		break;
+	case mortal:
+		printf("n %llu\tis mortal\r\n", number);
+		break;
+	case immortal:
+		printf("n %llu\tis immortal\r\n", number);
+		break;
+	case zombie:
+		printf("n %llu\tis a zombie (%llu cycles)\r\n", number, cycles);
+		break;
+	default:
+		break;
+	}
 #endif
 
 	return 0;
