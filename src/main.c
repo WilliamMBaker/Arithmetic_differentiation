@@ -17,13 +17,12 @@ typedef enum
 uint32_t primes[MAX_PRIME] = {0};
 uint16_t primes_count = 0;
 
-static uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type);
-static uint16_t generate_primes(void);
-static uint64_t arithmetic_derivative(uint64_t n);
-static uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type);
+uint16_t generate_primes(void);
+uint64_t arithmetic_derivative(uint64_t n);
+uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type);
 
 // Sieve of Eratosthenes to precompute primes up to MAX_PRIME
-static uint16_t generate_primes(void)
+uint16_t generate_primes(void)
 {
 	uint16_t p_count = 0;
 
@@ -66,13 +65,14 @@ static uint16_t generate_primes(void)
 }
 
 // Efficient arithmetic derivative using prime factorization
-static uint64_t arithmetic_derivative(uint64_t n)
+uint64_t arithmetic_derivative(uint64_t n)
 {
 	uint64_t original_n = n;
 	uint64_t result = 0;
 
 	if (n <= 1)
 	{
+		printf("n <= 1\r\n");
 		return 0;
 	}
 
@@ -98,11 +98,12 @@ static uint64_t arithmetic_derivative(uint64_t n)
 		result += original_n / n;
 	}
 
+	printf("%llu\r\n", result);
 	return result;
 }
 
 // Floyd’s algorithm - assumes that if it's cyclic a fast propigating runner will catch a slow runner
-static uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type)
+uint64_t diff_behavior(uint64_t n, uint64_t max_steps, num_type_t *return_type)
 {
 	uint64_t order = 1; // Cyclic step count
 
@@ -183,7 +184,7 @@ int main()
 	}
 
 #elif 0 /* Loop behavior detection*/
-	static const uint64_t up_to = 1000;
+	static const uint64_t up_to = 10000000;
 
 	clock_t begin = clock();
 
@@ -222,28 +223,34 @@ int main()
 	printf("Done ( %f )\r\n", time_spent);
 
 #else /* Single behavior detection */
-	uint64_t number = 7 * 7 * 7 * 7 * 7 * 7 * 7;
-
-	num_type_t type = undefined;
-	uint64_t cycles = diff_behavior(number, 100, &type);
-
-	switch (type)
+	for (int i = 0; i < 10; i++)
 	{
-	case undefined:
-		printf("n %llu\tis undefined\r\n", number);
-		break;
-	case mortal:
-		printf("n %llu\tis mortal\r\n", number);
-		break;
-	case immortal:
-		printf("n %llu\tis immortal\r\n", number);
-		break;
-	case zombie:
-		printf("n %llu\tis a zombie (%llu cycles)\r\n", number, cycles);
-		break;
-	default:
-		break;
+		arithmetic_derivative(i);
+		// printf("%llu\r\n", arithmetic_derivative(i));
 	}
+
+	// uint64_t number = 7 * 7 * 7 * 7 * 7 * 7 * 7;
+
+	// num_type_t type = undefined;
+	// uint64_t cycles = diff_behavior(number, 100, &type);
+
+	// switch (type)
+	// {
+	// case undefined:
+	// 	printf("n %llu\tis undefined\r\n", number);
+	// 	break;
+	// case mortal:
+	// 	printf("n %llu\tis mortal\r\n", number);
+	// 	break;
+	// case immortal:
+	// 	printf("n %llu\tis immortal\r\n", number);
+	// 	break;
+	// case zombie:
+	// 	printf("n %llu\tis a zombie (%llu cycles)\r\n", number, cycles);
+	// 	break;
+	// default:
+	// 	break;
+	// }
 #endif
 
 	return 0;
